@@ -1,6 +1,6 @@
 ---
 title: "The Only Name in the Postmortem"
-excerpt: "Every agentic coding decision that ships still passes through exactly one identifiable human moment: approval. This piece sits with what that checkpoint was built for, what it now carries, and does not pretend to close the gap."
+excerpt: "Every change an agent writes still ships through one human moment: the approval. That checkpoint was built to confirm reasoning someone had already done. Now it signs off on reasoning nobody on the team did."
 tagline: "One click still owns everything it never produced"
 header:
   overlay_image: /assets/images/thought-provoking/the-only-name-in-the-postmortem/the-only-name-in-the-postmortem.webp
@@ -31,7 +31,7 @@ Agents did not remove the checkpoint. They removed the visible reasoning that us
 
 Run the incident review forward. Five whys, the standard drill: why did the bug ship, why did review miss it, why did the reviewer trust that section, why, why. At some point in that chain, more of the actual "why" was answered by the agent's reasoning than by mine. Doesn't matter. The chain still terminates at a name, and it is always a human one, because a name is the only thing an org chart knows how to hold.
 
-You cannot put a model in a postmortem. Revoking its access is not accountability, it is a configuration change, applied the same way whether the model reasoned brilliantly or badly. The postmortem needs a person who could have done differently. It gets me, holding a diff I trusted more than I inspected.
+You cannot put a model in a postmortem. Revoking its access is not accountability. It is a configuration change, applied the same way whether the model reasoned brilliantly or badly. The postmortem needs a person who could have done differently. It gets me, holding a diff I trusted more than I inspected.
 
 ## No Middle Setting
 
