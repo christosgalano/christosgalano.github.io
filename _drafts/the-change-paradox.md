@@ -1,7 +1,7 @@
 ---
 title: "The Change Paradox"
-excerpt: "When success hardens into habit, progress stalls. This piece unpacks why clinging to stability or chasing trends both fall short, and why deliberate, intentional change is the only path that endures."
-tagline: "Lasting progress is never accidental."
+excerpt: "Organizations stall when they cling to what works and burn out when they chase whatever is new. Toyota hung a cord above the line that let any worker stop it, and that cord says more about change than most transformation programs."
+tagline: "A team needs a reliable way to stop before it can change"
 header:
   overlay_image: /assets/images/thought-provoking/the-change-paradox.webp
   caption: "M.C. Escher, Waterfall (1961)"
@@ -10,49 +10,45 @@ tags:
   - thought-provoking
 ---
 
-Escher's *Waterfall* keeps a wheel turning forever on water that seems to climb back up after it falls. No pump, no incline, just architecture that tricks the eye into accepting an impossible loop. Most organizational change looks a little like that engraving: constant motion, dressed up as progress, arriving nowhere it hasn't already been.
+Escher's *Waterfall* keeps a wheel turning forever on water that seems to climb back up after it falls. No pump, no incline. Just architecture that tricks the eye into accepting an impossible loop. A lot of organizational change looks like that engraving: constant motion, arriving nowhere it hasn't already been.
 
-The structures and habits that drive success can just as easily become the barriers that stall it. This isn't a theoretical dilemma. It plays out in missed opportunities, failed transformations, and practices nobody remembers agreeing to.
+The habits that made a company successful are usually the same ones that stall it later. Nobody decides this. It shows up in missed opportunities, abandoned transformations, and practices nobody remembers agreeing to.
 
-## Stability's False Promise
+## Stability's quiet cost
 
-Predictability is seductive. It offers a sense of control in an unpredictable world. But at what point does control become a constraint? Familiar methods, once seen as prudent choices, harden into non-negotiable norms. What happens when the processes that built past success become the very things blocking future progress?
+Predictability is seductive. It feels like control. But at what point does control become a constraint? A method chosen once for good reasons hardens into the way things are done, and new approaches start getting rejected for being unfamiliar rather than for being wrong. The logic always sounds reasonable: "Our systems work fine." "We can't risk the core business." "Let's wait and see."
 
-What starts as caution can quietly morph into inertia; new approaches aren't rejected for being flawed but for being unfamiliar. The logic is always sound: "Our systems work fine." "We can't risk disrupting our core business." "We should wait and see."
+The danger isn't collapse. It's drift. The people who wanted to experiment leave for places that let them. The people who stay learn where the limits are, and before long the organization stops questioning its own assumptions.
 
-This resistance doesn't just stall progress. It rewires the entire organization. Innovative thinkers leave for places with more room to experiment. Those who stay learn to work within the limits, and before long, the organization stops challenging its own assumptions.
+## Chasing the next thing
 
-The danger isn't sudden collapse but slow decline. Companies often discover too late that their stable foundation has become quicksand. The very processes that fuel growth become the barriers that trap them while competitors move ahead.
+The opposite reflex does just as much damage. Fear of being left behind turns every new methodology into an initiative. Teams adopt tools they barely understand, abandon projects halfway when the next priority lands, and leave the remains as debt for someone else to inherit. Agile shrinks to a standup and a planning meeting. "Cloud-first" becomes a slogan instead of a strategy.
 
-## Trend-Chasing Pitfalls
+Both failures look like motion. Neither is change.
 
-The opposite impulse is equally dangerous. Fear of being left behind drives companies to chase every new technology and methodology. Digital transformation, cloud computing, and artificial intelligence each promise transformation, but too often, they become panic-driven initiatives rather than deliberate choices.
+## A cord above the line
 
-Competitive pressure fuels a cycle of hasty implementations. Teams deploy systems they barely understand, disrupting core processes and weakening security. Projects get abandoned half-finished as new priorities emerge, and what's left behind rarely gets cleaned up: it becomes technical debt someone else inherits. Constant context-switching burns out teams, while experienced staff leaves, taking critical knowledge with them.
+A factory spends a fortune getting an assembly line to move. At Toyota, the person fitting a part had a cord that could stop the whole thing.
 
-Consider Agile adoption. While its manifesto champions values like individuals, interactions, and responsiveness to change, many companies reduce it to surface-level rituals: daily standups and sprint planning. The same happens with cloud migrations, where "cloud-first" becomes a mantra instead of a strategy. Organizations move fast but not thoughtfully, creating complexity, cost overruns, and systems that are harder to manage than those they replaced.
+In [Toyota's system](https://global.toyota/en/company/plant-tours/production-system/), the first pull called a team leader over. If the problem could be fixed at that station, the car carried on. If it was still there when the car reached the end of the station, the line stopped. The worker could ask for help while there was still a chance to do something about it.
 
-Everyone wants to be the cool kid on the block: chasing the latest tools, methods, and buzzwords to look the part. But progress isn't about appearances. It's about doing things right and, just as importantly, doing the right things.
+In 1984, Toyota and General Motors opened NUMMI in GM's former plant in Fremont, California. Most of the people on the new line had worked on the old one. Earl Ferguson, [interviewed years later](https://www.thisamericanlife.org/403/transcript), remembered his first pull. The line stopped so they could fix a bolt while it was still exposed. Let the car move on and somebody would have had to strip away everything built on top of it.
 
-## Deliberate Progress
+The old plant had kept its line moving. Billy Haggerty, another former GM worker, remembered cars reaching the yard with the wrong front ends, and working overtime out there to change them back. From a distance, a running line looks like stability. The work had just moved out of sight.
 
-Progress isn't about speed or spontaneity. It's about deliberate choice. True progress requires thoughtful experimentation balanced with operational stability. It's not a reckless leap forward, but a measured step with purpose.
+Same people, different system. The cord didn't make anyone more careful. It settled, in advance, the questions nobody has time to answer in the moment. Who do I tell? Who comes? Will they get here before the car moves on?
 
-This means creating room for exploration without risking what works. New ideas get tested with clear intent, in trials small enough to fail cheaply, before anyone commits to them at scale. The goal isn't perfection but steady refinement.
+## Copying the cord
 
-The most successful organizations make deliberate progress a habit. They encourage teams to challenge assumptions and question defaults. When a customer service rep spots a process bottleneck or a developer flags technical debt, leadership listens. These signals aren't disruptions; they're opportunities.
+A cord is cheap. You can hang one in an afternoon. The expensive part is making sure someone shows up when it's pulled, and accepting that the person who pulled it may be right even when the day's numbers suffer.
 
-But deliberate progress isn't about endless exploration. It's about acting on what's learned. Every step forward should be guided by essential questions: What problem are we solving? Are we doing things right? Are we doing the right things? These questions anchor the process, keeping it grounded in clarity, not chaos.
+Software teams copy the cord all the time. A *Pause rollout* button, a risk register, a retrospective. Then somebody uses it. Can an engineer actually halt a release while the migration metrics are ambiguous? Does anyone come to help read the graph, or does the next half hour go to getting permission to wait?
 
-Deliberate progress isn't about being the fastest to change. It's about being the most intentional.
+That's where the paradox bites. The stable thing a team needs most in order to change is the right to stop, and that right is usually the last thing a transformation gets around to.
 
-## Complex Realities
+## Downstream
 
-Change isn't a problem to be solved; it's a reality to be lived. No framework or strategy will "fix" it. The only way forward is clear thinking and honest assessment. Progress comes from building on what works while actively addressing what doesn't.
-
-The best decisions aren't about perfection; they're about trade-offs. Organizations must recognize the limits of their systems, processes, and workflows, and the real costs of change. Not every workflow needs to be overhauled, and not every transformation is progress. The challenge is knowing the difference.
-
-Effective organizations don't just survive change; they learn to wield it. By making disciplined choices, they separate necessary improvements from passing trends. They cultivate an institutional memory that doesn't trap them in the past but helps them navigate the future. Most importantly, they recognize that stability and change aren't opposites. They're essential partners in progress.
+Look again at *Waterfall*. The wheel is turning. You have to trace the water back to see the problem. When a rollout looks admirably smooth, I'd ask the same kind of question. Which problems did the team catch while they were still small, and which ones did we just send downstream?
 
 ---
 
