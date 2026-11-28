@@ -1,103 +1,57 @@
 ---
 title: "Policy-Driven Governance for Infrastructure Code"
-excerpt: "Automate infrastructure compliance and security with policy as code. Learn how Open Policy Agent enables proactive governance that scales across teams and environments."
-tagline: "Governance that scales with your infrastructure"
+excerpt: "Review stops scaling long before infrastructure does. A walkthrough of the Open Policy Agent template from my workshop: how the policies are organized, tested, enforced with Conftest, and shipped as versioned bundles."
+tagline: "A policy is only as good as its error message"
 header:
   overlay_color: "#24292f"
   teaser: /assets/images/policy-driven-governance-for-infrastructure-code/opa.webp
 tags:
+  - azure
   - iac
   - governance
-  - security
 ---
+
+<!-- markdownlint-disable-file MD011 MD024 -->
 
 ## Overview
 
-As cloud environments grow, **manual governance stops working**. Different teams implement security differently, configurations drift from standards, and compliance violations only surface after deployment.
+A repository named `1payroll` gets rejected. The build has done its job, but the developer still needs to know what to call it instead. Six weeks later, somebody will want to know why the same check accepted another name. Those two questions shaped the Open Policy Agent template I use in my infrastructure governance workshop.
 
-Policy-driven governance changes this reactive approach into **proactive enforcement**. By treating policies as code (version-controlled, tested, and automatically enforced) you catch issues during development instead of in production. Resources meet your standards from the start, not as an afterthought.
+This post walks through that template: why governance by review stops scaling, where OPA fits, how the policy library is organized and tested, and how a rule travels from a pull request to a versioned bundle that other teams consume.
 
-> The contents of this article are also available as a [YouTube presentation](https://youtu.be/kU1KhvxRynQ?si=f92k4mEnC4bA_y1R).
->
-> To explore the concepts hands-on, use the [OPA template repository](https://github.com/christosgalano/opa-template-repo). It ships with ready-to-use policies, tests, CI workflows, bundle publishing, and GitHub Copilot resources for AI-assisted policy authoring.
+> The workshop is also available as a [YouTube presentation](https://youtu.be/kU1KhvxRynQ). Everything below lives in the [OPA template repository](https://github.com/christosgalano/opa-template-repo): policies, tests, CI workflows, bundle publishing, and GitHub Copilot resources for writing new policies.
 
-## The problem with manual governance
+## Why review stops scaling
 
-**Misconfigurations increase with scale.** That overly permissive security group or unencrypted storage bucket slips through manual reviews. When managing hundreds of resources across multiple teams, human oversight alone isn't enough.
+Most organizations don't lack standards. They lack a consistent way to enforce them.
 
-**Security standards fragment.** Without enforced guidelines, each team develops their own interpretation of "secure." Some teams encrypt everything, others might miss critical resources. Some lock down networks tightly, others leave gaps. These inconsistencies create vulnerabilities.
+When a handful of people manage a few dozen resources, review works. Somebody notices the storage account without encryption or the network rule that's a little too open. At a few hundred resources across several teams, the same reviewer is skimming. Each team develops its own reading of "secure", one encrypting everything and another missing a resource. Naming and tagging drift, and cost tracking turns into archaeology.
 
-**Resource management becomes difficult.** Teams create resources across regions without coordination, use inconsistent naming conventions, and apply tags haphazardly. This makes cost tracking, resource discovery, and maintenance increasingly complex.
+Policy as code moves the check to where the fix is still cheap. Rules live in version control, have tests, and run on every pull request. The developer hears about the problem while the Terraform is still open in their editor, not from an audit three months later.
 
-**Governance that depends on human review does not scale.** Most organizations do not lack standards. They lack a consistent and repeatable way to enforce them across fast-moving infrastructure changes.
+## Where OPA fits
 
-## How policy as code helps
+[Open Policy Agent](https://www.openpolicyagent.org/) is a general-purpose policy engine and a graduated CNCF project. It evaluates structured input, usually JSON, against rules written in Rego. The model is simple. A system asks a question ("does this plan meet our standards?"), supplies the context, and OPA answers based on the policies it has loaded.
 
-Policy-driven governance **automates compliance checking**. Instead of relying on manual reviews and hoping teams follow standards, rules execute automatically and consistently.
+![Open Policy Agent overview](/assets/images/policy-driven-governance-for-infrastructure-code/open-policy-agent-overview.webp)
 
-When policies exist as code, they integrate directly into your deployment workflow. **Governance becomes part of development** rather than a checkpoint at the end. Teams receive immediate feedback about compliance issues while they're still writing infrastructure code.
+Because almost every tool can emit JSON, OPA can judge almost anything: Terraform plans, Kubernetes manifests, API requests, pipeline definitions. That's the real argument for it over vendor-specific policy systems. One language and one way of testing, across several control points:
 
-This approach fundamentally changes when you find problems: during development when fixes are simple, not after deployment when they're expensive and risky.
+- **Pre-deployment**, in CI/CD, against infrastructure and configuration changes
+- **Deployment time**, as Kubernetes admission control
+- **Request time**, in proxies and API gateways
+- **Runtime**, inside applications that need a policy decision close to business logic
 
-Good governance should:
+![OPA architecture](/assets/images/policy-driven-governance-for-infrastructure-code/opa-architecture.webp)
 
-- Discover issues before deployment instead of after an incident or audit
-- Fit naturally into delivery workflows without becoming a bottleneck
-- Apply the same standards across teams, tools, and environments
-- Reduce risk without slowing delivery to a halt
+This post stays with the first of those: checking Terraform plans before anything is deployed.
 
-## Understanding Open Policy Agent
+## Organizing the policy library
 
-**Open Policy Agent (OPA)** is a general-purpose, vendor-neutral policy engine. It evaluates structured input (typically JSON) against policies written in Rego. The same engine can support infrastructure, platform, and application governance across clouds, tools, and CI/CD systems.
+The template organizes policies by tool first, then by provider or resource type.
 
-Created by Styra and now part of the Cloud Native Computing Foundation, OPA has become a standard for policy enforcement in cloud environments. Its key strength is **decoupling policy decisions from application logic**: your systems focus on their core purpose while OPA handles all compliance and authorization decisions.
-
-### How OPA works
-
-OPA follows a straightforward model: **systems ask questions, OPA provides answers**. Each query includes:
-
-- **The request**: "Can this user access this resource?" or "Does this configuration meet our standards?"
-- **The context**: User identity, resource metadata, environment details
-- **The policies**: Rules written in Rego that define what's allowed
-
-![opa-agent-overview](/assets/images/policy-driven-governance-for-infrastructure-code/open-policy-agent-overview.webp)
-
-OPA's flexibility comes from working with **JSON data**. Since most modern tools can output JSON, OPA can make decisions about virtually anything: Kubernetes configurations, Terraform plans, API requests, or CI/CD pipelines.
-
-![opa-architecture](/assets/images/policy-driven-governance-for-infrastructure-code/opa-architecture.webp)
-
-Unlike vendor-specific policy systems, OPA provides **one consistent approach** across your entire stack. You can also unit-test policies like any other code, ensuring they work correctly before enforcement.
-
-### OPA across multiple control points
-
-OPA is not just a pipeline tool. It can enforce policy at multiple control points:
-
-- **Pre-deployment** in CI/CD to validate infrastructure and configuration changes
-- **Deployment-time** in Kubernetes admission control to allow or reject cluster changes
-- **Request-time** in proxies and API gateways to enforce authorization and routing guardrails
-- **Runtime** in applications and services for policy decisions close to business logic
-
-This makes it possible to apply the same governance model before, during, and after deployment.
-
-## The policy lifecycle
-
-Policy governance is not just about writing rules. It's an operating model:
-
-1. **Define** the guardrails you want teams to follow
-2. **Validate** policies before they affect delivery (tests, linting)
-3. **Distribute** them in a reusable and consistent way (bundles)
-4. **Enforce** them progressively across delivery workflows
-5. **Improve** them based on violations, exceptions, and platform change
-
-## Building your governance framework
-
-Effective policy governance starts with a **well-structured policy library**. This becomes your organization's shared understanding of infrastructure standards.
-
-### Organizing policies
-
-A practical structure organizes policies by **tool first, then provider or resource type**:
-
-```text
+{% highlight text %}
+{% raw %}
 policy/
 ├── util/                 # Shared utilities (all tools)
 ├── terraform/
@@ -112,54 +66,30 @@ policy/
     ├── util/
     ├── resources/        # Direct resource grouping
     └── scenarios/
-```
+{% endraw %}
+{% endhighlight %}
 
-This mirrors how infrastructure teams think: by the tool they use, then by what they're managing. The same pattern extends naturally to Kubernetes (by API group), CloudFormation (by service), or any other tool that produces JSON.
+This mirrors how infrastructure teams think: the tool first, then what it manages. Terraform gets a provider layer (`azuredevops`, `azurerm`) because a single plan can contain several providers. ARM skips that layer since ARM templates are Azure-only. Kubernetes would probably group by API group instead.
 
-The hierarchy is flexible and tool-specific. Terraform uses a **provider-based hierarchy** (resources grouped by their provider like `azuredevops`, `azurerm`, `aws`). ARM uses a **resource-based hierarchy** without an intermediate provider layer, since ARM templates are Azure-specific. Kubernetes might use **API group-based** grouping (`apps/deployment/`, `networking/ingress/`).
+File paths map directly to package names.
 
-### Package naming conventions
-
-File paths map directly to package names:
-
-| Component | File Pattern | Package Pattern |
-|-----------|-------------|-----------------|
+| Component | File pattern | Package pattern |
+| --- | --- | --- |
 | Entity policy | `<entity>.rego` | `<tool>.<org-level>.<entity>` |
 | Entity test | `<entity>_test.rego` | `<tool>.<org-level>.<entity>_test` |
 | Tool utility | `<function>.rego` | `<tool>.util.<function>` |
 | Scenario | `<scenario>.rego` | `<tool>.<org-level>.scenarios.<scenario>` |
 
-For example, a policy at `policy/terraform/azuredevops/git_repository/` has the package `terraform.azuredevops.git_repository`. No magic, just convention.
+A policy in `policy/terraform/azuredevops/git_repository/` lives in the package `terraform.azuredevops.git_repository`. No magic, just convention, and it pays off later: the namespace printed in a failed build tells you exactly which folder to open.
 
-### Centralization and distribution
+![Policy library structure](/assets/images/policy-driven-governance-for-infrastructure-code/policy-library.webp)
 
-**Centralize policy storage** using repositories or registries like Azure Blob Storage, Amazon S3, or container registries. Centralization ensures all teams use the same policies and receive updates immediately.
+## Shared helpers
 
-OPA supports **bundles**: compressed archives (`.tar.gz`) containing Rego policy files, data files, and a manifest with metadata. Bundles enable versioned, centralized policy distribution. Instead of copying Rego files manually, consumers download versioned bundles that include all required dependencies.
+Helpers keep the entity policies short. The tag helper answers the question almost every governance rule asks eventually.
 
-Bundles can be full (all policies) or partial (a specific tool/provider subset with its utility dependencies automatically included). This allows teams to download only what they need while keeping bundles self-contained.
-
-**Integrate with CI/CD pipelines** to make policy checks mandatory. No infrastructure changes should deploy without passing governance checks.
-
-## A practical implementation
-
-### Architecture overview
-
-The policy library is maintained independently, published as reusable bundles, and consumed by delivery pipelines that validate infrastructure before deployment:
-
-![architecture](/assets/images/policy-driven-governance-for-infrastructure-code/architecture.webp)
-
-### Modular policy structure
-
-Organizing policies by provider and resource type improves maintainability:
-
-![policy-library](/assets/images/policy-driven-governance-for-infrastructure-code/policy-library.webp)
-
-### Building reusable components
-
-Helper functions reduce duplication. Tag validation ensures consistent resource labeling:
-
-```rego
+{% highlight text %}
+{% raw %}
 package terraform.util.tags
 
 # Extract tags from resource
@@ -176,26 +106,26 @@ has_all_tags(resource, required_tags) if {
     missing := required_tags - keys
     missing == set()
 }
-```
+{% endraw %}
+{% endhighlight %}
 
-![helper-tags](/assets/images/policy-driven-governance-for-infrastructure-code/helper-tags.webp)
+The resource helper filters a plan down to one resource type.
 
-Resource filtering allows policies to target specific types and operations:
-
-```rego
+{% highlight text %}
+{% raw %}
 package terraform.util.resources
 
 # Return all resources of a given type from the Terraform plan
 by_type(type, resources) := [r | some r in resources; r.type == type]
-```
+{% endraw %}
+{% endhighlight %}
 
-![helper-resources](/assets/images/policy-driven-governance-for-infrastructure-code/helper-resources.webp)
+## Writing a policy
 
-### Writing entity policies
+Here is the Azure DevOps repository rule that rejected `1payroll`.
 
-Each entity policy follows a consistent structure. Here's an Azure DevOps Git repository validation:
-
-```rego
+{% highlight text %}
+{% raw %}
 # METADATA
 # scope: package
 # description: A set of rules to enforce constraints on Azure DevOps Git repositories.
@@ -221,21 +151,19 @@ has_valid_name(name) if {
     count(name) >= 4
     count(name) <= 64
 }
-```
+{% endraw %}
+{% endhighlight %}
 
-Three things to notice:
+Three details are worth copying. The package-level metadata with `entrypoint: true` tells OPA and Conftest that this package is meant to be evaluated. Each `deny` rule carries its own metadata, and its `description` is pulled at runtime with `rego.metadata.rule()`, so the person reading the source and the person reading the failed build see the same sentence. And each rule checks one constraint. When a build fails, you want one reason per line, not a paragraph.
 
-1. The package-level metadata block with `entrypoint: true` tells OPA and Conftest this is an evaluation entry point
-2. Every `deny` rule has its own metadata block. The `description` field IS the error message the user sees, pulled at runtime via `rego.metadata.rule()`
-3. The pattern is always the same: filter resources, check a condition, grab the message, emit it. One constraint per rule
+![Repository policy](/assets/images/policy-driven-governance-for-infrastructure-code/repository.webp)
 
-![repository](/assets/images/policy-driven-governance-for-infrastructure-code/repository.webp)
+## Testing it
 
-### Testing policies
+Every policy has a test file next to it. The tests build their variations from one valid baseline instead of repeating fixtures.
 
-Every policy has a test file right next to it. Tests use factory functions to build variations without repeating themselves:
-
-```rego
+{% highlight text %}
+{% raw %}
 package terraform.azuredevops.git_repository_test
 
 import data.terraform.azuredevops.git_repository as repo
@@ -266,28 +194,77 @@ test_name_deny_message if {
     expected_msg := "Azure DevOps repository names must be between 4 and 64 characters long, start with a letter, contain only letters, numbers, or hyphens, and not end with a hyphen."
     expected_msg in repo.deny with input as input_with_name("invalid () repository")
 }
-```
+{% endraw %}
+{% endhighlight %}
 
-![repository-test](/assets/images/policy-driven-governance-for-infrastructure-code/repository-test.webp)
+The baseline test does more work than it seems to. If a refactor breaks the helper so that every input fails, the invalid-name tests keep passing. Only the valid baseline notices.
 
-Running tests is straightforward:
+Run the suite from the repository root. You can test everything, one tool, or a subset, as long as the subset includes its dependencies.
 
-```sh
-# Test everything
+{% highlight bash %}
+{% raw %}
+git clone https://github.com/christosgalano/opa-template-repo.git
+cd opa-template-repo
+
 opa test --verbose policy/
-
-# Test specific tool (includes tool utilities automatically)
 opa test --verbose policy/terraform/
-
-# Test specific subset (must include dependencies)
 opa test --verbose policy/terraform/util/ policy/terraform/azuredevops/
-```
+{% endraw %}
+{% endhighlight %}
 
-### Scenarios: combining policies
+## Running it against a plan
 
-Scenarios combine multiple entity validations for end-to-end testing. They re-export deny rules from individual policies and add cross-entity validations:
+Conftest is the bridge between OPA and a delivery pipeline. To see the rejection without an Azure DevOps organization or credentials, save this fixture as `repo-plan.json` in the repository root. It's a planned create with just the fields the rule needs.
 
-```rego
+{% highlight json %}
+{% raw %}
+{
+  "resource_changes": [
+    {
+      "type": "azuredevops_git_repository",
+      "change": {
+        "actions": ["create"],
+        "after": {"name": "1payroll"}
+      }
+    }
+  ]
+}
+{% endraw %}
+{% endhighlight %}
+
+Evaluate it against the repository policy.
+
+{% highlight bash %}
+{% raw %}
+conftest test --policy policy/terraform/ \
+  --namespace terraform.azuredevops.git_repository repo-plan.json
+{% endraw %}
+{% endhighlight %}
+
+Conftest exits with status 1 and prints the message from the rule's metadata.
+
+{% highlight text %}
+{% raw %}
+FAIL - repo-plan.json - terraform.azuredevops.git_repository - Azure DevOps repository names must be between 4 and 64 characters long, start with a letter, contain only letters, numbers, or hyphens, and not end with a hyphen.
+
+1 test, 0 passed, 0 warnings, 1 failure, 0 exceptions
+{% endraw %}
+{% endhighlight %}
+
+Change the name to `payroll-service` and rerun it to get one passing test. In a pipeline, that exit code is what blocks the pull request, with the same sentence the developer will read.
+
+![Conftest output](/assets/images/policy-driven-governance-for-infrastructure-code/conftest.webp)
+
+The `--namespace` flag earns its place during a rollout. Selecting one namespace lets you introduce one policy at a time and see who would have to change their workflow before it blocks anyone. Once the library is trusted, `--all-namespaces` runs everything.
+
+A fixture tells you the rule works for a create with a known name. Real plans also contain updates, replacements, and deletes. A pure delete has no proposed name under [`change.after`](https://developer.hashicorp.com/terraform/internals/json-format#change-representation), and a create can carry a name that Terraform marks as unknown until apply. Add those cases to the tests and decide what the gate should do with them.
+
+## Scenarios
+
+Some rules are about relationships, not single resources. A project without a repository passes every entity policy and is still wrong. Scenarios combine entity policies and add the cross-resource checks.
+
+{% highlight text %}
+{% raw %}
 # METADATA
 # scope: package
 # description: Validates a complete Azure DevOps project with repository and settings.
@@ -311,71 +288,43 @@ deny contains msg if {
     annotation := rego.metadata.rule()
     msg := annotation.description
 }
-```
+{% endraw %}
+{% endhighlight %}
 
-This validates not just individual resources but relationships between them.
+## Shipping the rules
 
-### Enforcing with Conftest
+The template has two workflows. The [CI workflow](https://github.com/christosgalano/opa-template-repo/tree/main/.github/workflows) lints with [Regal](https://github.com/StyraInc/regal), runs the OPA tests, and fails the build if coverage drops below 90%. The bundle workflow builds an OPA bundle (a `.tar.gz` of policies, data, and a manifest) and uploads it to Azure Blob Storage using OpenID Connect workload identity federation, so there are no secrets to rotate. It can publish the whole library or a single tool's subtree along with the helpers it depends on.
 
-**Conftest** is the practical bridge into delivery workflows. It validates structured data (Terraform plans, Kubernetes manifests, Dockerfiles) against your OPA policies:
+![Policy repository, bundle publication, and delivery pipeline](/assets/images/policy-driven-governance-for-infrastructure-code/architecture.webp)
 
-```sh
-conftest test --policy policy/terraform/ --all-namespaces tfplan.json
-```
+Each bundle is built with `--revision` set to the Git commit, and the uploaded blob carries the same revision as metadata. That is what answers the six-weeks-later question. To see it locally, build a bundle and print its manifest.
 
-Violations are reported with the exact message from your policy metadata, making it clear what failed and why:
+{% highlight bash %}
+{% raw %}
+opa build --bundle policy --revision "$(git rev-parse HEAD)" --output bundle.tar.gz
+tar -xOzf bundle.tar.gz /.manifest
+{% endraw %}
+{% endhighlight %}
 
-```
-FAIL - tfplan.json - terraform.azuredevops.project - Azure DevOps projects must have private visibility.
-FAIL - tfplan.json - terraform.azuredevops.project - Azure DevOps projects must use Git for version control.
+A blob path that always points to the newest rules makes it easy to stay current. By itself, it gives you no way to recover the rules a pipeline evaluated last month. If you need to replay decisions, record the bundle revision next to the result of the plan check and keep the old bundles around.
 
-3 tests, 1 passed, 0 warnings, 2 failures
-```
+## Rolling out gradually
 
-![conftest](/assets/images/policy-driven-governance-for-infrastructure-code/conftest.webp)
+A policy that blocks every pipeline on day one gets a waiver process before it gets a second rule. I roll out in stages.
 
-If this ran in CI, the PR would be blocked with these exact messages. Precise, actionable, caught before anything is deployed.
+1. **Report-only**: run the policies and collect violations, block nothing.
+2. **Advisory**: show results in CI, still block nothing.
+3. **Soft enforcement**: mature, high-value rules start blocking.
+4. **Hard enforcement**: every proven rule blocks.
 
-## CI/CD integration
+Visibility comes first, then confidence, then control. Keep a clear path for justified exceptions, or people will find unclear ones.
 
-The template repository includes two GitHub Actions workflows:
+## Writing policies with Copilot
 
-### CI workflow
+The template ships with GitHub Copilot customization files.
 
-Validates all policies on every change:
-
-1. **Lint** with Regal (catches common mistakes and enforces style)
-2. **Test** the full suite with OPA
-3. **Coverage** enforcement (threshold: 90%+)
-4. **Report** results as PR comments
-
-### Bundle publishing workflow
-
-Creates and uploads OPA policy bundles to Azure Blob Storage:
-
-1. Validates policies via CI
-2. Resolves dependencies (root utilities + tool utilities)
-3. Builds a `bundle.tar.gz` with OPA
-4. Uploads to Azure Blob Storage with metadata (Git SHA, path, timestamp)
-
-Authentication uses OpenID Connect (OIDC) workload identity federation. No service principal secrets stored.
-
-## Rolling out policies safely
-
-The safest adoption path is **progressive enforcement**:
-
-1. **Report-only**: Observe baseline, no impact on deployments
-2. **Advisory**: CI feedback appears, but nothing is blocked
-3. **Soft enforce**: High-value, mature policies begin blocking
-4. **Hard enforce**: All proven policies are enforced
-
-Visibility comes first, then confidence, then control. Support justified exceptions through a clear waiver process.
-
-## AI-assisted policy authoring
-
-The template repository ships with GitHub Copilot customization resources that help you author, test, and review policies faster:
-
-```text
+{% highlight text %}
+{% raw %}
 .github/
 ├── copilot-instructions.md          # Global context for every conversation
 ├── instructions/
@@ -386,88 +335,32 @@ The template repository ships with GitHub Copilot customization resources that h
 │   └── review-policies.prompt.md    # Review, lint, and audit policies
 └── agents/
     └── opa-expert.agent.md          # OPA specialist persona
-```
+{% endraw %}
+{% endhighlight %}
 
-The **global instructions** are loaded into every Copilot chat session automatically. The **file-type instructions** apply coding standards when editing `.rego` or `_test.rego` files. This means inline completions and edits follow the repository's conventions without you needing to repeat them.
+The global instructions load into every chat. The file-type instructions apply the Rego conventions whenever you edit a `.rego` or `_test.rego` file, so suggestions follow the house style without you repeating it. `/create-policy` works out the right directory and package name, scaffolds the policy and its test, then runs `opa test` and `regal lint`. `/review-policies` lints, tests, and checks a scope against the repository's checklists. The `opa-expert` agent is for longer sessions and can hand off to a review when you're done.
 
-The **prompt files** are on-demand workflows:
+The point isn't that AI writes your policies. It's that a fork of the template starts with an assistant that already knows the conventions.
 
-- `/create-policy`: Gathers requirements, computes the correct directory path and package name, scaffolds both the policy and test file following all conventions, then runs `opa test` and `regal lint`
-- `/review-policies`: Reads all files in the specified scope, runs linting and testing, checks against structural checklists, analyses cohesion, and produces a structured report
+## Practices that held up
 
-The **OPA Expert agent** is a persistent custom agent for sustained development sessions. It understands the full repository structure, conventions, and toolchain. After authoring policies it can hand off directly into a review session.
+Keep each policy to one concern. Failures stay readable, and teams can take only the rules they need. Put repeated logic in helpers so a fix lands once. Test the passing cases as carefully as the failing ones, and treat coverage as a floor rather than a goal. Run `regal lint` in a pre-commit hook so style problems never reach CI.
 
-Fork the template and your AI assistant already knows your house style from day one.
+Then review the library on a schedule. A rule for a resource nobody deploys anymore isn't harmless. It's noise, and noise teaches people to stop reading failures.
 
-## Good practices
+Once this is in place, the same approach stretches further than naming rules: controls that differ by environment, ownership and tagging standards, cost limits on expensive SKUs, data residency. If it shows up as JSON, OPA can usually evaluate it.
 
-**Keep policies focused**
+## Summary
 
-- Each policy should address one specific concern (Single Responsibility Principle)
-- Simplifies debugging when policies fail
-- Allows teams to use only what they need
-
-**Create reusable components**
-
-- Build shared functions for common patterns
-- Maintain consistency across policies
-- Update in one place, benefit everywhere
-
-**Test thoroughly**
-
-- Write tests for both passing and failing scenarios
-- Cover edge cases before they appear in production
-- Treat policy tests like application tests
-- Aim for 100% code coverage
-- Use a linter like [Regal](https://github.com/StyraInc/regal) to enforce style and catch common mistakes automatically
-
-**Use pre-commit hooks**
-
-- Run `regal lint` on every commit to catch issues locally before they reach CI
-- Complements the AI-assisted workflow
-
-**Plan for scale**
-
-- Use efficient data structures for large rule sets
-- Cache external data when possible
-- Monitor performance and optimize as needed
-
-**Review regularly**
-
-- Schedule periodic policy reviews
-- Remove rules that no longer apply
-- Add new policies as requirements evolve
-
-## Expanding beyond basics
-
-Policy governance can handle complex scenarios beyond basic validation:
-
-- **Enforce naming, tagging, and ownership standards** across resources
-- **Require different controls** depending on environment, workload, or sensitivity
-- **Validate relationships** between resources, not just individual resource settings
-- **Encode organization-specific business rules** that generic scanners cannot express cleanly
-- **Control costs** by limiting expensive resources
-- **Ensure compliance** with data residency and privacy regulations
-
-Once you have OPA in place, the same framework works for application configurations, API authorization, and database access controls. Any tool that produces structured data, OPA can usually evaluate.
-
-## Real-world results
-
-Organizations using policy-driven governance report significant improvements: **fewer security incidents** because issues are caught early, and **faster deployments** because teams work confidently within clear boundaries.
-
-**Platform independence** protects your investment. Policies written for today's Terraform work with tomorrow's infrastructure tools. One policy language serves all your needs.
-
-**Unified enforcement** reduces complexity. Instead of learning multiple vendor-specific policy systems, teams master one approach that works everywhere.
-
-The shift is profound: governance stops being the department that says "no" and becomes the framework that enables "yes, safely." When every deployment automatically meets your standards, teams move faster, not slower. When compliance is built-in, not bolted-on, innovation accelerates.
-
-*Governance isn't a bottleneck. Done right, it doesn't slow teams down; it gives them the confidence to move fast without breaking things.*
+Start with one rule that someone has already had to explain in a code review. Give it a message that tells a developer how to fix the change. Test it against the violation and against the fix. Then publish it with a revision, so that when another team asks why the rule fired, you can start from the decision they actually saw.
 
 ## Resources
 
-- [**OPA Template Repository**](https://github.com/christosgalano/opa-template-repo): template with policies, tests, CI, bundles, and GitHub Copilot AI resources
-- [**Video Walkthrough**](https://youtu.be/kU1KhvxRynQ?si=f92k4mEnC4bA_y1R)
-- [**Open Policy Agent Documentation**](https://www.openpolicyagent.org/docs/latest/)
-- [**OPA Playground**](https://play.openpolicyagent.org/)
-- [**Conftest**](https://www.conftest.dev/)
-- [**Regal**](https://github.com/StyraInc/regal)
+- [OPA template repository](https://github.com/christosgalano/opa-template-repo)
+- [Policy-driven governance workshop recording](https://youtu.be/kU1KhvxRynQ)
+- [Open Policy Agent documentation](https://www.openpolicyagent.org/docs)
+- [OPA policy testing](https://www.openpolicyagent.org/docs/policy-testing)
+- [OPA bundles](https://www.openpolicyagent.org/docs/management-bundles)
+- [OPA Playground](https://play.openpolicyagent.org/)
+- [Conftest](https://www.conftest.dev/)
+- [Regal](https://github.com/StyraInc/regal)
